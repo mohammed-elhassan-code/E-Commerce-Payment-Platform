@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Ecommerce.Application.Interfaces;
 using MailKit;
 using MailKit.Net.Smtp;
@@ -8,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MimeKit;
 using MimeKit.Utils;
+using Resend;
 
 namespace Ecommerce.Infrastructure.Services;
 
@@ -15,7 +14,6 @@ public class EmailService : IEmailService
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<EmailService> _logger;
-    private static readonly HttpClient _httpClient = new();
 
     public EmailService(IConfiguration configuration, ILogger<EmailService> logger)
     {
@@ -24,56 +22,62 @@ public class EmailService : IEmailService
     }
 
     public async Task SendEmailAsync(string toEmail, string subject, string htmlBody, byte[]? attachmentBytes = null, string? attachmentName = null)
-    {
+    {/*
         var resendApiKey = _configuration["ResendSettings:ApiKey"];
 
-        // 1. إذا كان مفتاح Resend موجوداً (في السحابة مثل Render)، استخدم HTTP API عبر منفذ 443
+        // 1. في السحابة (Render): استخدام حزمة Resend الرسمية عبر HTTPS
         if (!string.IsNullOrWhiteSpace(resendApiKey))
         {
-            await SendViaResendApiAsync(resendApiKey, toEmail, subject, htmlBody, attachmentBytes, attachmentName);
+            await SendViaResendSdkAsync(resendApiKey.Trim(), toEmail, subject, htmlBody, attachmentBytes, attachmentName);
             return;
         }
 
-        // 2. محلياً (Development)، استمر في استخدام MailKit SMTP
+        // 2. محلياً (Development): استخدام MailKit SMTP
         await SendViaSmtpAsync(toEmail, subject, htmlBody, attachmentBytes, attachmentName);
     }
 
-    private async Task SendViaResendApiAsync(string apiKey, string toEmail, string subject, string htmlBody, byte[]? attachmentBytes, string? attachmentName)
+    private async Task SendViaResendSdkAsync(string apiKey, string toEmail, string subject, string htmlBody, byte[]? attachmentBytes, string? attachmentName)
     {
-        var fromEmail = _configuration["ResendSettings:FromEmail"] ?? "E-Commerce Platform <onboarding@resend.dev>";
+        IResend resend = ResendClient.Create(apiKey);
 
-        var attachmentsList = new List<object>();
-        if (attachmentBytes != null && !string.IsNullOrEmpty(attachmentName))
-        {
-            attachmentsList.Add(new
-            {
-                filename = attachmentName,
-                content = Convert.ToBase64String(attachmentBytes)
-            });
-        }
+        var fromEmail = _configuration["ResendSettings:FromEmail"] ?? "onboarding@resend.dev";
 
-        var payload = new
+        var message = new EmailMessage
         {
-            from = fromEmail,
-            to = new[] { toEmail },
-            subject = subject,
-            html = htmlBody,
-            attachments = attachmentsList.Count > 0 ? attachmentsList : null
+            From = fromEmail,
+            To = toEmail,
+            Subject = subject,
+            HtmlBody = htmlBody
         };
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, "https://resend.com");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
-        request.Content = JsonContent.Create(payload);
-
-        var response = await _httpClient.SendAsync(request);
-        if (!response.IsSuccessStatusCode)
+        // إضافة فاتورة الـ PDF كمرفق إذا وُجدت
+        if (attachmentBytes != null && !string.IsNullOrEmpty(attachmentName))
         {
-            var errorBody = await response.Content.ReadAsStringAsync();
-            _logger.LogError("Resend API failed ({StatusCode}): {Error}", response.StatusCode, errorBody);
-            throw new Exception($"فشل إرسال البريد عبر Resend API: {response.StatusCode}");
+            message.Attachments = new List<EmailAttachment>
+            {
+                new EmailAttachment
+                {
+                    Filename = attachmentName,
+                    Content = attachmentBytes
+                }
+            };
         }
 
-        _logger.LogInformation("Email sent successfully via Resend API to {ToEmail}", toEmail);
+        var response = await resend.EmailSendAsync(message);
+        _logger.LogInformation("Email sent successfully via Resend SDK to {ToEmail}. Message ID: {MessageId}", toEmail, response.Content);
+        */
+
+        IResend resend = ResendClient.Create( "••••••••••••••••••••••••••••••••••••" );
+
+var resp = await resend.EmailSendAsync( new EmailMessage()
+{
+    From = "onboarding@resend.dev",
+    To = "mohammedelhassan2023@gmail.com",
+    Subject = "Hello World",
+    HtmlBody = "<p>test test test</p>",
+} );
+
+
     }
 
     private async Task SendViaSmtpAsync(string toEmail, string subject, string htmlBody, byte[]? attachmentBytes, string? attachmentName)
@@ -91,7 +95,7 @@ public class EmailService : IEmailService
         var builder = new BodyBuilder
         {
             HtmlBody = htmlBody,
-            TextBody = "........." // يمكنك استبدالها حسب محتوى الاميل المرسل
+            TextBody = ".................." // استبدلها بالنص المناسب لموضوع الاميل
         };
 
         if (attachmentBytes != null && !string.IsNullOrEmpty(attachmentName))
