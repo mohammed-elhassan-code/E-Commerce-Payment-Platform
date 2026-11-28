@@ -70,7 +70,7 @@ public class IdentityService : IIdentityService
         var success =  await _context.SaveChangesAsync() > 0;
 
 
-        var baseUrl = _configuration["AppSettings:BaseUrl"] ?? "http://localhost:5123";
+        var baseUrl = _configuration["AppSettings:BaseUrl"] ?? "https://e-commerce-payment-platform.onrender.com";
 
         if (success)
         {
@@ -205,7 +205,7 @@ public class IdentityService : IIdentityService
         var success = await _context.SaveChangesAsync() > 0;
 
 
-        var baseUrl = _configuration["AppSettings:BaseUrl"] ?? "http://localhost:5123";
+        var baseUrl = _configuration["AppSettings:BaseUrl"] ?? "https://e-commerce-payment-platform.onrender.com";
 
 
         if (success)

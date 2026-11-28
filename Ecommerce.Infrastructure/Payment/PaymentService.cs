@@ -32,7 +32,7 @@ public class PaymentService : IPaymentService
     // 1. إنشاء جلسة دفع حقيقية وإرجاع رابط يعمل في المتصفح
     public async Task<PaymentResponse> CreateCheckoutSessionAsync(int customerId ,PaymentRequest request)
     {
-        var baseUrl = _configuration["AppSettings:BaseUrl"] ?? "http://localhost:5123";
+        var baseUrl = _configuration["AppSettings:BaseUrl"] ?? "https://e-commerce-payment-platform.onrender.com";
 
         var order = await _context.Orders.FindAsync(request.OrderId);
         if (order is null)
