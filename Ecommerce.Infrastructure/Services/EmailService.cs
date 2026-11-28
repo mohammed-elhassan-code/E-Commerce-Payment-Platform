@@ -67,7 +67,9 @@ public class EmailService : IEmailService
         _logger.LogInformation("Email sent successfully via Resend SDK to {ToEmail}. Message ID: {MessageId}", toEmail, response.Content);
         */
 
-        IResend resend = ResendClient.Create( "••••••••••••••••••••••••••••••••••••" );
+        var resendApiKey = _configuration["ResendSettings:ApiKey"];
+
+        IResend resend = ResendClient.Create( resendApiKey );
 
 var resp = await resend.EmailSendAsync( new EmailMessage()
 {
