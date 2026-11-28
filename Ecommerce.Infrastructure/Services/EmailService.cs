@@ -22,7 +22,7 @@ public class EmailService : IEmailService
     }
 
     public async Task SendEmailAsync(string toEmail, string subject, string htmlBody, byte[]? attachmentBytes = null, string? attachmentName = null)
-    {/*
+    {
         var resendApiKey = _configuration["ResendSettings:ApiKey"];
 
         // 1. في السحابة (Render): استخدام حزمة Resend الرسمية عبر HTTPS
@@ -45,7 +45,8 @@ public class EmailService : IEmailService
         var message = new EmailMessage
         {
             From = fromEmail,
-            To = toEmail,
+             To = toEmail,
+            //To = "mohammedelhassan2023@gmail.com",
             Subject = subject,
             HtmlBody = htmlBody
         };
@@ -65,20 +66,6 @@ public class EmailService : IEmailService
 
         var response = await resend.EmailSendAsync(message);
         _logger.LogInformation("Email sent successfully via Resend SDK to {ToEmail}. Message ID: {MessageId}", toEmail, response.Content);
-        */
-
-        var resendApiKey = _configuration["ResendSettings:ApiKey"];
-
-        IResend resend = ResendClient.Create( resendApiKey );
-
-var resp = await resend.EmailSendAsync( new EmailMessage()
-{
-    From = "onboarding@resend.dev",
-    To = "mohammedelhassan2023@gmail.com",
-    Subject = "Hello World",
-    HtmlBody = "<p>test test test</p>",
-} );
-
 
     }
 
