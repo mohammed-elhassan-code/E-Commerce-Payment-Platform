@@ -14,6 +14,7 @@
           "Microsoft.Extensions.Caching.StackExchangeRedis": "10.0.14",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "10.0.0",
           "QuestPDF": "2026.9.2",
+          "Resend": "0.29.0",
           "Stripe.net": "53.1.0"
         },
         "runtime": {
@@ -583,6 +584,15 @@
           }
         }
       },
+      "Resend/0.29.0": {
+        "runtime": {
+          "lib/net10.0/Resend.dll": {
+            "assemblyVersion": "0.29.0.0",
+            "fileVersion": "0.29.0.0",
+            "localPath": "Resend.dll"
+          }
+        }
+      },
       "StackExchange.Redis/2.7.27": {
         "dependencies": {
           "Pipelines.Sockets.Unofficial": "2.2.8"
@@ -909,6 +919,13 @@
       "sha512": "sha512-Nc7nvV/CmL/lonuw1mTQbiETfU7EZoM2kZ9YRgdbC5VivVjxsMHPJ18g4t5FMx/jUGh6XpJXFfW1rFWvAYOeTg==",
       "path": "questpdf/2026.9.2",
       "hashPath": "questpdf.2026.9.2.nupkg.sha512"
+    },
+    "Resend/0.29.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-jeIa1ocM+C0ZcMhB/NIZ4I5eJF3JPKkt59eajCkuDKllWUoChmGEmlk2OreSiLcd/yxwIUt0XcVIknFmJxeAfw==",
+      "path": "resend/0.29.0",
+      "hashPath": "resend.0.29.0.nupkg.sha512"
     },
     "StackExchange.Redis/2.7.27": {
       "type": "package",

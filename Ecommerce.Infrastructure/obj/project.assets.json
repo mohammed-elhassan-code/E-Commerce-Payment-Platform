@@ -629,6 +629,19 @@
           }
         }
       },
+      "Resend/0.29.0": {
+        "type": "package",
+        "compile": {
+          "lib/net10.0/Resend.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/net10.0/Resend.dll": {
+            "related": ".xml"
+          }
+        }
+      },
       "StackExchange.Redis/2.7.27": {
         "type": "package",
         "dependencies": {
@@ -1628,6 +1641,25 @@
         "runtimes/win-x86/native/questpdf_skia.dll"
       ]
     },
+    "Resend/0.29.0": {
+      "sha512": "jeIa1ocM+C0ZcMhB/NIZ4I5eJF3JPKkt59eajCkuDKllWUoChmGEmlk2OreSiLcd/yxwIUt0XcVIknFmJxeAfw==",
+      "type": "package",
+      "path": "resend/0.29.0",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "README.md",
+        "icon.png",
+        "lib/net10.0/Resend.dll",
+        "lib/net10.0/Resend.xml",
+        "lib/net11.0/Resend.dll",
+        "lib/net11.0/Resend.xml",
+        "lib/net8.0/Resend.dll",
+        "lib/net8.0/Resend.xml",
+        "resend.0.29.0.nupkg.sha512",
+        "resend.nuspec"
+      ]
+    },
     "StackExchange.Redis/2.7.27": {
       "sha512": "Uqc2OQHglqj9/FfGQ6RkKFkZfHySfZlfmbCl+hc+u2I/IqunfelQ7QJi7ZhvAJxUtu80pildVX6NPLdDaUffOw==",
       "type": "package",
@@ -1889,6 +1921,7 @@
       "Microsoft.Extensions.Caching.StackExchangeRedis >= 10.0.14",
       "Npgsql.EntityFrameworkCore.PostgreSQL >= 10.0.0",
       "QuestPDF >= 2026.9.2",
+      "Resend >= 0.29.0",
       "Stripe.net >= 53.1.0"
     ]
   },
@@ -1967,6 +2000,10 @@
           "QuestPDF": {
             "target": "Package",
             "version": "[2026.9.2, )"
+          },
+          "Resend": {
+            "target": "Package",
+            "version": "[0.29.0, )"
           },
           "Stripe.net": {
             "target": "Package",

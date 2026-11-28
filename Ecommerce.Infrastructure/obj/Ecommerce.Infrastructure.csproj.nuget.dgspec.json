@@ -768,6 +768,10 @@
               "target": "Package",
               "version": "[2026.9.2, )"
             },
+            "Resend": {
+              "target": "Package",
+              "version": "[0.29.0, )"
+            },
             "Stripe.net": {
               "target": "Package",
               "version": "[53.1.0, )"
