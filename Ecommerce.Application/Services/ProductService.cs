@@ -36,7 +36,7 @@ public class ProductService
         var product = new Product { Name = request.Name, Price = request.Price, CategoryId = request.CategoryId, Stock = request.Stock};
         _productRepository.Add(product);
         await _productRepository.SaveChangesAsync();
-        return new ProductResponse { Id = product.Id, Name = product.Name, Price = product.Price };
+        return new ProductResponse { Id = product.Id, Name = product.Name, Price = product.Price , Stock = product.Stock};
     }
 
     public async Task<ProductResponse?> UpdateAsync(int id , UpdateProductRequest request)
