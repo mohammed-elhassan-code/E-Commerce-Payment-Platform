@@ -47,6 +47,9 @@ The solution follows strict **Clean Architecture** principles to ensure separati
 * **Structured Logging (Serilog)**: Configured `Serilog` with daily rolling file sinks and structured console logging across core services (`OrderService`, `PaymentService`) for real-time observability and auditing.
 * **Containerization**: Full **Docker** and **Docker Compose** setup orchestrating the .NET 10 API, SQL Server, and Redis.
 * **CI/CD Automation**: Automated build and unit test verification pipeline powered by **GitHub Actions**.
+* **URL-Based API Versioning**: Implemented standard RESTful API versioning (`/api/v1/...`) using `Asp.Versioning.Http` and `ApiExplorer` with automatic `api-supported-versions` response headers.
+* **Cloud-Native Multi-Database & Email Support**: Configured dual-provider database switching (**SQL Server** for local development, **PostgreSQL/Npgsql** for cloud deployment) and **Resend HTTP API** fallback for reliable cloud email delivery.
+
 
 
 ---
@@ -62,6 +65,7 @@ The solution follows strict **Clean Architecture** principles to ensure separati
 * **DevOps**: Docker, Docker Compose, GitHub Actions
 * **Payments, Email & PDF**: Stripe.net SDK, MailKit, QuestPDF 
 * **Logging & Observability**: Serilog (`Serilog.AspNetCore`, Console & Rolling File Sinks)
+* **API Governance & Cloud**: `Asp.Versioning.Http`, PostgreSQL (`Npgsql`), `Resend` .NET SDK
 
 ---
 

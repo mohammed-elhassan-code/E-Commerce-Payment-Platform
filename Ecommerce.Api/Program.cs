@@ -19,6 +19,9 @@ using System.Security.Claims;
 using Ecommerce.Infrastructure.Services;
 using Serilog;
 using ecommer.Application.DTOs;
+using Asp.Versioning;
+using Asp.Versioning.Builder;
+
 
 
 // تهيئة Serilog فور بدء التطبيق
@@ -123,9 +126,29 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddApiVersioning(options =>
+{
+    // الإصدار الافتراضي هو 1.0
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    // افتراض الإصدار 1.0 إذا لم يحدده العميل
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    // إرسال ترويسة (api-supported-versions) في الاستجابة لإخبار العميل بالإصدارات المتاحة
+    options.ReportApiVersions = true;
+    // قراءة رقم الإصدار من الرابط (/api/v1/...)
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+}).AddApiExplorer(options =>
+{
+    // تنسيق اسم المجموعة ليظهر كـ v1 بدلاً من v1.0
+    options.GroupNameFormat = "'v'VVV";
+    // استبدال {version:apiVersion} في الروابط برقم الإصدار الفعلي (v1) تلقائياً
+    options.SubstituteApiVersionInUrl = true;
+});;
+
 
 
 var app = builder.Build();
+
+
 
 // تطبيق هجرات قاعدة البيانات (Migrations) تلقائياً عند تشغيل الحاوية في السحابة
 using (var scope = app.Services.CreateScope())
@@ -176,6 +199,19 @@ app.UseAuthorization();  // التحقق من الصلاحيات 🔐
 app.UseSerilogRequestLogging();
 
 
+// تعريف الإصدارات المدعومة في المنصة
+ApiVersionSet apiVersionSet = app.NewApiVersionSet()
+    .HasApiVersion(new ApiVersion(1, 0))
+    // يمكنك مستقبلاً إضافة: .HasApiVersion(new ApiVersion(2, 0))
+    .ReportApiVersions()
+    .Build();
+
+// إنشاء مجموعة مسارات موحدة للإصدار الأول (v1)
+var v1Group = app.MapGroup("/api/v{version:apiVersion}")
+    .WithApiVersionSet(apiVersionSet)
+    .MapToApiVersion(1, 0);
+
+
 
 // (في بيئة ال production ) توجيه الصفحة الرئيسية تلقائياً إلى واجهة Scalar لسهولة التصفح
 app.MapGet("/", () => Results.Redirect("/scalar"));
@@ -186,7 +222,7 @@ app.MapGet("/", () => Results.Redirect("/scalar"));
 //============================================//
 
 //---- جلب جميع المنتجات او وفق شروط فلترة معينة
-app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryParameters  , [FromServices] ProductService service) =>
+v1Group.MapGet("/products" , async ([AsParameters] ProductQueryParameters queryParameters  , [FromServices] ProductService service) =>
 {
     var result = await service.GetProductsAsync(queryParameters);
     return result is null? Results.NotFound() : Results.Ok(result);
@@ -194,7 +230,7 @@ app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryP
 });
 
  // ----- جلب منتج محدد برقم ال id
- app.MapGet("/api/products/{id}", async (int id , ProductService service) =>
+ v1Group.MapGet("/products/{id}", async (int id , ProductService service) =>
  {
      var product = await service.GetByIdAsync(id);
 
@@ -203,7 +239,7 @@ app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryP
  });
  
  // -----اضافة منتج جديد
- app.MapPost("/api/products", async (CreateProductRequest request,ProductService service) =>
+ v1Group.MapPost("/products", async (CreateProductRequest request,ProductService service) =>
  {
     var validationContext = new ValidationContext(request);
     var validationResults = new List<ValidationResult>();
@@ -228,11 +264,11 @@ app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryP
 
     var product = await service.CreateAsync(request);
     
-    return Results.Created($"/api/products/{product.Id}", product); 
+    return Results.Created($"/api/v1/products/{product.Id}", product); 
  }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
  // مسار إضافة كمية للمخزون - محمي بصلاحية Admin حصرياً
- app.MapPatch("/api/products/{id}/stock" , async (int id , [FromBody] AddStockERquest request , [FromServices] ProductService service) =>
+ v1Group.MapPatch("/products/{id}/stock" , async (int id , [FromBody] AddStockERquest request , [FromServices] ProductService service) =>
  {
      try
      {
@@ -255,7 +291,7 @@ app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryP
  }).RequireAuthorization(polic => polic.RequireRole("Admin"));
 
  // ----تعديل بيانات منتج
-  app.MapPut("/api/products/{id}" , async (int id , UpdateProductRequest request , ProductService service) =>
+  v1Group.MapPut("/products/{id}" , async (int id , UpdateProductRequest request , ProductService service) =>
  {
      var product = await service.UpdateAsync(id , request);
 
@@ -268,7 +304,7 @@ app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryP
  }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
  //--- حذف منتج
- app.MapDelete("/api/products/{id}", async (int id , ProductService service)=>
+ v1Group.MapDelete("/products/{id}", async (int id , ProductService service)=>
 {
     var deleted= await service.DeleteAsync(id);
 
@@ -285,7 +321,7 @@ app.MapGet("/api/products" , async ([AsParameters] ProductQueryParameters queryP
 //==============================================//
 
 // جلب فئة محددة برقم ال id
-app.MapGet("/api/categories/{id}", async (int id , CategoryService service) =>
+v1Group.MapGet("/categories/{id}", async (int id , CategoryService service) =>
 {
     var category = await service.GetByIdAsync(id);
     return category is null ? Results.NotFound() : Results.Ok(category);
@@ -293,7 +329,7 @@ app.MapGet("/api/categories/{id}", async (int id , CategoryService service) =>
 
 
 // جلب جميع الفئات
-app.MapGet("/api/categories", async (CategoryService service)=>
+v1Group.MapGet("/categories", async (CategoryService service)=>
 {
     var categories = await service.GetAllAsync();
     
@@ -303,7 +339,7 @@ app.MapGet("/api/categories", async (CategoryService service)=>
 
 
 // اضافة فئة جديدة
-app.MapPost("/api/categories" , async (CreateCategoryRequest request , CategoryService service) =>
+v1Group.MapPost("/categories" , async (CreateCategoryRequest request , CategoryService service) =>
 {
     var validationContext = new ValidationContext(request);
     var validationResults = new List<ValidationResult>();
@@ -323,7 +359,7 @@ app.MapPost("/api/categories" , async (CreateCategoryRequest request , CategoryS
 
 
  // --- مسار تعديل بيانات فئة 
- app.MapPut("/api/categories/{id}" , async (int id , UpdateCategoryRequest request , CategoryService service) =>
+ v1Group.MapPut("/categories/{id}" , async (int id , UpdateCategoryRequest request , CategoryService service) =>
 {
     var validationContext = new ValidationContext(request);
     var validationResults = new List<ValidationResult>();
@@ -341,7 +377,7 @@ app.MapPost("/api/categories" , async (CreateCategoryRequest request , CategoryS
 }).RequireAuthorization(policy => policy.RequireRole("Admin"));
 
 // مسار حذف فئة
-app.MapDelete("/api/categories/{id}" , async (int id , CategoryService service) =>
+v1Group.MapDelete("/categories/{id}" , async (int id , CategoryService service) =>
 {
     try
     {
@@ -364,7 +400,7 @@ app.MapDelete("/api/categories/{id}" , async (int id , CategoryService service) 
 // --- مسارات سلة التسوق المحمية والمؤمنة (Cart Endpoints) ---
 
 // 1. مسار جلب عناصر السلة وحساب الإجمالي على السيرفر 🛡️
-app.MapGet("/api/cart" , async (ClaimsPrincipal user , [FromQuery] string? couponCode , [FromServices] CartService cartService) =>
+v1Group.MapGet("/cart" , async (ClaimsPrincipal user , [FromQuery] string? couponCode , [FromServices] CartService cartService) =>
 {
     int customerId = user.GetCustomerId(); // استخراج الرقم الحقيقي من التوكن
 
@@ -380,7 +416,7 @@ app.MapGet("/api/cart" , async (ClaimsPrincipal user , [FromQuery] string? coupo
 }).RequireAuthorization();
 
 // 2. مسار إضافة منتج إلى السلة (أو زيادة الكمية)
-app.MapPost("/api/cart/items" , async (ClaimsPrincipal user ,[FromBody] AddToCartRequest request ,[FromServices] CartService cartservice) =>
+v1Group.MapPost("/cart/items" , async (ClaimsPrincipal user ,[FromBody] AddToCartRequest request ,[FromServices] CartService cartservice) =>
 {
      // تفعيل نظام الـ Validation اليدوي للـ Minimal APIs لمنع مدخلات خاطئة 🛑
     var validationContext = new System.ComponentModel.DataAnnotations.ValidationContext(request);
@@ -426,7 +462,7 @@ app.MapPost("/api/cart/items" , async (ClaimsPrincipal user ,[FromBody] AddToCar
 // =================================================================
 
 // مسار تسجيل حساب جديد وتوليد رابط التفعيل 📧
-app.MapPost("/api/auth/register" , async ( [FromBody] RegisterRequest request , [FromServices] IIdentityService IdentityService) =>
+v1Group.MapPost("/auth/register" , async ( [FromBody] RegisterRequest request , [FromServices] IIdentityService IdentityService) =>
 {
     try
     {
@@ -445,7 +481,7 @@ app.MapPost("/api/auth/register" , async ( [FromBody] RegisterRequest request , 
 });
 
 // مسار الضغط على رابط الإيميل لتفعيل الحساب برمجياً 🔗
-app.MapGet("/api/auth/confirm-email" , async ([FromQuery] string token , [FromServices] IIdentityService IdentityService) =>
+v1Group.MapGet("/auth/confirm-email" , async ([FromQuery] string token , [FromServices] IIdentityService IdentityService) =>
 {
     var result = await IdentityService.ConfirmEmailAsync(token);
     return result ? Results.Ok(new { message = "مبروك! تم تفعيل حسابك بنجاح. يمكنك الآن تسجيل الدخول." }) : Results.BadRequest("رابط التفعيل غير صالح أو منتهي الصلاحية.");
@@ -453,7 +489,7 @@ app.MapGet("/api/auth/confirm-email" , async ([FromQuery] string token , [FromSe
 });
 
 // مسار تسجيل الدخول الصارم الصادر للبطاقتين (JWT & Refresh Token) 👤
-app.MapPost("/api/auth/login" , async ([FromBody] LoginRequest request , [FromServices] IIdentityService IdentityService) =>
+v1Group.MapPost("/auth/login" , async ([FromBody] LoginRequest request , [FromServices] IIdentityService IdentityService) =>
 {
     try
     {
@@ -468,21 +504,21 @@ app.MapPost("/api/auth/login" , async ([FromBody] LoginRequest request , [FromSe
 });
 
 // مسار تجديد التوكن تلقائياً في الخلفية (من قبل ال frontend) لحماية العميل (Refresh Token) ⏳
-app.MapPost("/api/auth/refresh" , async ([FromBody] RefreshTokenRequest request , [FromServices] IIdentityService IdentityService) =>
+v1Group.MapPost("/auth/refresh" , async ([FromBody] RefreshTokenRequest request , [FromServices] IIdentityService IdentityService) =>
 {
     var tokenResponse = await IdentityService.RefreshTokenAsync(request);
     return tokenResponse is null ? Results.BadRequest("جلسة العمل منتهية الصلاحية , يرجى اعادة تسجيل الدخول") : Results.Ok(tokenResponse);
 });
 
 // مسار طلب رابط استعادة كلمة المرور المنسية (Forgot Password)
-app.MapPost("/api/auth/forgot-password" , async ([FromBody] ForgotPasswordRequest request , [FromServices] IIdentityService IdentityService) =>
+v1Group.MapPost("/auth/forgot-password" , async ([FromBody] ForgotPasswordRequest request , [FromServices] IIdentityService IdentityService) =>
 {
     await IdentityService.ForgotPasswordAsync(request);
     return Results.Ok(new {message = "إذا كان الحساب مسجلاً لدينا، فقد تم إرسال رابط استعادة كلمة المرورالى بريدك الالكتروني "});
 });
 
 // مسار تعيين كلمة المرور الجديدة عبر التوكن (Reset Password) 🔐
-app.MapPost("/api/auth/reset-password" , async ([FromBody] ResetPasswordRequest request, [FromServices] IIdentityService IdentityService) =>
+v1Group.MapPost("/auth/reset-password" , async ([FromBody] ResetPasswordRequest request, [FromServices] IIdentityService IdentityService) =>
 {
     try
     {
@@ -497,7 +533,7 @@ app.MapPost("/api/auth/reset-password" , async ([FromBody] ResetPasswordRequest 
 });
 
 // مسار إنشاء طلب جديد وحجز المخزون وتطبيق الكوبونات عبر الـ Transaction 💳🛡️
-app.MapPost("/api/orders" , async (ClaimsPrincipal user ,[FromQuery] String? couponCode , [FromServices] OrderService orderService ) =>
+v1Group.MapPost("/orders" , async (ClaimsPrincipal user ,[FromQuery] String? couponCode , [FromServices] OrderService orderService ) =>
 {
     int customerId = user.GetCustomerId(); // استخراج الرقم الحقيقي من التوكن
 
@@ -528,7 +564,7 @@ app.MapPost("/api/orders" , async (ClaimsPrincipal user ,[FromQuery] String? cou
 }).RequireAuthorization(); // إجبار المستخدم على إرسال التوكن في الترويسة
 
 // مسار عرض تفاصيل طلب محدد مع التحقق من الملكية
-app.MapGet("/api/orders/{id}", async (
+v1Group.MapGet("/orders/{id}", async (
     int id,
     ClaimsPrincipal user,
     [FromServices] OrderService orderService) =>
@@ -558,7 +594,7 @@ app.MapGet("/api/orders/{id}", async (
 // =================================================================
 
 // 1. مسار طلب إنشاء جلسة دفع والحصول على رابط الـ Checkout الخارجي 🔗
-app.MapPost("/api/payment/checkout", async (ClaimsPrincipal user ,[FromBody] PaymentRequest request, [FromServices] Ecommerce.Application.Interfaces.IPaymentService paymentService) =>
+v1Group.MapPost("/payment/checkout", async (ClaimsPrincipal user ,[FromBody] PaymentRequest request, [FromServices] Ecommerce.Application.Interfaces.IPaymentService paymentService) =>
 {
      int customerId = user.GetCustomerId(); // استخراج رقم العميل من التوكن
 
@@ -607,10 +643,10 @@ app.MapPost("/api/payment/webhook", async (
 });
 
 // لتوجيه المتصفح  لصفحة نجاح عملية الدفع
-app.MapGet("/payment-success", (int orderId) => Results.Ok($"تم الدفع بنجاح للطلب رقم #{orderId} (في انتظار تأكيد الـ Webhook)."));
+v1Group.MapGet("/payment-success", (int orderId) => Results.Ok($"تم الدفع بنجاح للطلب رقم #{orderId} (في انتظار تأكيد الـ Webhook)."));
 
 // لتوجيه المتصفح  لصفحة الغاء عملية الدفع
-app.MapGet("/payment-cancel", (int orderId) => Results.Ok($"تم إلغاء عملية الدفع للطلب رقم #{orderId}."));
+v1Group.MapGet("/payment-cancel", (int orderId) => Results.Ok($"تم إلغاء عملية الدفع للطلب رقم #{orderId}."));
 
 
 app.Run();
